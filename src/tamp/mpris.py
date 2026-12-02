@@ -21,6 +21,7 @@ NAME = "org.mpris.MediaPlayer2.tamp"
 OBJECT = "/org/mpris/MediaPlayer2"
 ROOT, PLAYER = "org.mpris.MediaPlayer2", "org.mpris.MediaPlayer2.Player"
 PROPERTIES = "org.freedesktop.DBus.Properties"
+OPTIONAL = ("org.mpris.MediaPlayer2.TrackList", "org.mpris.MediaPlayer2.Playlists")  # not offered
 NO_TRACK = "/org/mpris/MediaPlayer2/TrackList/NoTrack"
 JUMP_MS = 1500  # a position this far from where playing on would be is a seek
 WRITABLE = {"Volume": "d", "Rate": "d"}
@@ -209,6 +210,8 @@ class Mpris:
 
     async def _properties(self, member: str, args: list[Any]) -> tuple[str, list[Any]]:
         groups = {ROOT: self._root, PLAYER: self._player}
+        if member == "GetAll" and args[0] in OPTIONAL:
+            return "a{sv}", [{}]  # playerctld asks every player, and complains about an error
         if args[0] not in groups:
             raise DBusError("org.freedesktop.DBus.Error.UnknownInterface", f"no interface {args[0]}")
         values = groups[args[0]]()

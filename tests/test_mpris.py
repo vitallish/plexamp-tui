@@ -126,6 +126,12 @@ async def test_media_keys_drive_tamps_own_transport(desk) -> None:
     assert controls.did == ["toggle", "next", "prev", "stop", "toggle"]  # Play while playing: nothing
 
 
+async def test_optional_interfaces_are_empty_not_errors(desk) -> None:
+    _, name, client, _ = desk  # playerctld asks for TrackList when tamp appears
+    for interface in mpris.OPTIONAL:
+        assert await client.call(name, mpris.PROPERTIES, "GetAll", "s", interface) == [{}]
+
+
 async def test_seeking(desk) -> None:
     _, name, client, controls = desk
     await client.call(name, mpris.PLAYER, "Seek", "x", 5_000_000)
