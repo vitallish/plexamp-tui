@@ -92,6 +92,7 @@ HELP: list[tuple[str, list[tuple[str, str]]]] = [
             ("a · N", "add to Up Next · play next (Play last is in the m menu)"),
             ("s · S", "shuffle-play this · shuffle what's up next"),
             ("r", "radio: similar tracks, artist radio, album radio"),
+            ("m on a track", "Sonic Adventure: similar tracks from this song to another"),
             ("d · J K · C", "(queue) remove · move down / up (or shift+↓ ↑) · clear upcoming"),
             ("N · a", "(queue) move to play next · to the end of Up Next"),
             ("drag a queue row", "move it; drop inside Up Next to keep it there"),

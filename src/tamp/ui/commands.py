@@ -30,7 +30,9 @@ def guarded(fn):
     return wrapper
 
 
-def menu_items(entry: Entry, page_kind: str, liked: bool) -> list[MenuItem]:
+def menu_items(
+    entry: Entry, page_kind: str, liked: bool, adventure_from: Track | None = None
+) -> list[MenuItem]:
     if entry.kind == "track":
         if page_kind == "queue":
             items: list[MenuItem] = [
@@ -48,8 +50,15 @@ def menu_items(entry: Entry, page_kind: str, liked: bool) -> list[MenuItem]:
                 ("add", "Add to Up Next", "a"),
                 ("play_last", "Play last", ""),
             ]
-        return items + [
+        adventure: list[MenuItem] = [("adventure_start", "Sonic Adventure from here…", "")]
+        if adventure_from is not None and adventure_from.id != entry.value.id:
+            adventure.insert(
+                0, ("adventure_end", f"Sonic Adventure to here, from {adventure_from.title}", "")
+            )
+        return [
+            *items,
             ("radio", "Start radio (similar tracks)", "r"),
+            *adventure,
             ("go_album", "Go to album", ""),
             ("go_artist", "Go to artist", ""),
             ("add_playlist", "Add to playlist…", "P"),
@@ -94,6 +103,8 @@ def menu_items(entry: Entry, page_kind: str, liked: bool) -> list[MenuItem]:
 
 class Commands:
     """MainScreen's commands for rows and the queue (it supplies page, selected(), load(), …)."""
+
+    adventure_from: Track | None = None  # where the next Sonic Adventure starts
 
     # ── playing ──
     @guarded
@@ -190,6 +201,12 @@ class Commands:
         else:
             self.notify("radio starts from a track, album or artist", severity="warning")
 
+    async def adventure(self, start: Track, end: Track) -> None:
+        """A path of sonically similar tracks from one to the other, as the queue."""
+        source = f"Sonic Adventure · {start.title} → {end.title}"
+        await self.play_from(self.tamp.library.sonic_adventure, start, end, source=source)
+        self.adventure_from = None
+
     # ── the context menu ──
     @guarded
     async def on_browser_reorder(self, message: Browser.Reorder) -> None:
@@ -218,7 +235,7 @@ class Commands:
         if entry is None or self.page is None:
             return
         liked = isinstance(entry.value, Track) and entry.value.liked
-        items = menu_items(entry, self.page.kind, liked)
+        items = menu_items(entry, self.page.kind, liked, self.adventure_from)
         if not items:
             return
         title = str(getattr(entry.value, "title", "") or entry.label)
@@ -263,6 +280,11 @@ class Commands:
                 self.notify(f"{len(tracks)} added at the end")
         elif choice == "radio":
             await self.radio_for(value)
+        elif choice == "adventure_start" and isinstance(value, Track):
+            self.adventure_from = value
+            self.notify(f"Sonic Adventure from {value.title}: now pick where it ends, in a track's menu")
+        elif choice == "adventure_end" and isinstance(value, Track) and self.adventure_from:
+            await self.adventure(self.adventure_from, value)
         elif choice == "go_album" and isinstance(value, Track) and value.album_id:
             await self.open_album(await asyncio.to_thread(lib.album, value.album_id))
         elif choice == "go_artist":
