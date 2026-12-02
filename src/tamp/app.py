@@ -12,7 +12,7 @@ from textual import work
 from textual.app import App
 from textual.notifications import SeverityLevel
 
-from tamp import art, config, plex, remote
+from tamp import art, config, mpris, plex, remote
 from tamp.background import DaemonExecutor
 from tamp.demo import DemoLibrary
 from tamp.errors import describe, redact
@@ -36,6 +36,32 @@ VOLUME_LEVELS = tuple(range(10, 101, 10))
 WORD_TICK_S = 0.05  # how late a word may light up; nothing is redrawn until one does
 
 
+class MediaKeys:
+    """tamp's transport for MPRIS: the same actions as the keyboard, so a failure is a message."""
+
+    def __init__(self, app: TampApp) -> None:
+        self.app = app
+
+    async def toggle(self) -> None:
+        await self.app.action_toggle()
+
+    async def next(self) -> None:
+        await self.app.action_next()
+
+    async def prev(self) -> None:
+        await self.app.action_prev()
+
+    async def stop(self) -> None:
+        if self.app.player:
+            await self.app.player.stop()
+
+    async def seek(self, position_ms: int) -> None:
+        await self.app.action_seek_to(position_ms)
+
+    async def volume_by(self, delta: int) -> None:
+        await self.app.action_volume(delta)
+
+
 class TampApp(Updates, App):
     CSS_PATH = "ui/tamp.tcss"
     TITLE = "tamp"
@@ -50,6 +76,7 @@ class TampApp(Updates, App):
         self.library: Library | None = None
         self.player: Player | None = None
         self.local: LocalOutput | None = None
+        self.mpris: mpris.Mpris | None = None  # media keys and the desktop's media controls (Linux)
         self.server = None
         self.listener: remote.Listener | None = None  # commands from Plexamp / other tamps
         self.current_lyrics: Lyrics | None = None
@@ -200,6 +227,7 @@ class TampApp(Updates, App):
             on_error=self.player.on_error,  # "couldn't queue …": say why the music will stop
         )
         await self.push_screen(MainScreen())
+        await self.start_mpris()
         if not self.demo:
             self.check_for_update()  # in the background: a newer release gets one notice
         try:
@@ -252,6 +280,15 @@ class TampApp(Updates, App):
             f"{remote.PUBSUB}/{user_id}/{cfg.client_id}", cfg.user_token, deliver, on_error
         )
         self.listener.start()
+
+    async def start_mpris(self) -> None:
+        if self.player is None or not self.cfg.mpris or not mpris.available():
+            return
+        service = mpris.Mpris(MediaKeys(self), config.ART_DIR)
+        with contextlib.suppress(Exception):  # no session bus (ssh, a container): do without
+            await service.start()
+            self.mpris = service
+            service.update(self.player.state, self.player.queue)
 
     async def connect_plex(self) -> PlexLibrary:
         cfg = self.cfg
@@ -358,6 +395,8 @@ class TampApp(Updates, App):
 
     def on_player_update(self, state: Playback, queue: Queue) -> None:
         self._dirty = True
+        if self.mpris is not None:
+            self.mpris.update(state, queue)
         if self.cfg.theme == theme.AUTO and not self._previewing:  # stopped → terminal; playing → album
             wanted = self.resolve_theme(theme.AUTO)
             if wanted is not theme.current() and (state.track is None or wanted.name != "terminal"):
@@ -397,6 +436,8 @@ class TampApp(Updates, App):
         if self._shown_track == track.id:
             self._art = image
             self.refresh_art()
+            if self.mpris is not None:
+                self.mpris.set_art(track, image)
             await self.auto_theme(track, image)
         self._dirty = True
 
@@ -621,6 +662,9 @@ class TampApp(Updates, App):
         self._dirty = True
 
     async def on_unmount(self) -> None:
+        if self.mpris is not None:
+            with contextlib.suppress(Exception):
+                await self.mpris.close()
         if self.player:
             self.player.clear_status()
             if self.player.output:
