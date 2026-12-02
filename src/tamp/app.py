@@ -266,7 +266,7 @@ class TampApp(Updates, App):
             cfg, server_id=resource.clientIdentifier, server_name=resource.name, section_id=section_id
         )
         config.save(self.cfg)
-        library = await asyncio.to_thread(PlexLibrary, self.server, section_id)
+        library = await asyncio.to_thread(PlexLibrary, self.server, section_id, self.cfg)
         if isinstance(self.screen, LoadingScreen):
             self.pop_screen()
         return library

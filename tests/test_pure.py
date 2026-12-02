@@ -303,13 +303,14 @@ def test_config_values_of_the_wrong_type_fall_back_to_their_defaults(tmp_path, m
     monkeypatch.setattr(config, "CONFIG_FILE", tmp_path / "config.json")
     config.CONFIG_FILE.write_text(
         '{"client_id": "abc", "user_token": 123, "loudness_leveling": "no", "theme": 5,'
-        ' "device_id": null, "mpv_args": "--ao=null", "user_title": "me", "unknown": 1}'
+        ' "device_id": null, "mpv_args": "--ao=null", "on_this_day_years": 5, "on_this_day_window": "3", "user_title": "me", "unknown": 1}'
     )
     loaded = config.load()
     assert (loaded.client_id, loaded.user_title) == ("abc", "me")  # the good ones stay
     assert loaded.user_token == "" and loaded.loudness_leveling is True
     assert loaded.theme == config.Config().theme and loaded.device_id == "local"
     assert loaded.mpv_args == ()
+    assert loaded.on_this_day_years == config.Config().on_this_day_years and loaded.on_this_day_window == 0
 
 
 def test_rows_line_up_with_wide_characters() -> None:

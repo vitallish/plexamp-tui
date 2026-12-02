@@ -156,9 +156,11 @@ The colours you can set: `bg`, `panel`, `overlay`, `line`, `select`, `hover`, `f
 
 ## Configuration
 
-`~/.config/tamp/config.json` holds your sign-in and choices, and only you can read it. Besides the theme, three settings are worth knowing:
+`~/.config/tamp/config.json` holds your sign-in and choices, and only you can read it. Besides the theme, these are worth knowing:
 - `"mpv_args": ["--audio-device=coreaudio/AppleUSBAudioEngine:…"]`: extra mpv options for local playback, such as which audio device to use (`mpv --audio-device=help` lists them).
 - `"loudness_leveling": false`: turn leveling off (or press `v`).
+- `"on_this_day_years": [1, 5, 10, 25]`: which anniversaries the home page's *Released on this day* shows, in years back; `[]` hides the row. The default is every year up to 10, then every five up to 100. Albums dated January 1 are left out: that's usually a release whose day isn't known.
+- `"on_this_day_window": 3`: also show albums released up to that many days either side of today (default 0, the exact day).
 - `"check_updates": false`: never ask GitHub for a newer release (see [Updating](#updating)).
 
 ## Use it from tmux

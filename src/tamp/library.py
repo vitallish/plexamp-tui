@@ -7,6 +7,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import random
+from datetime import date, timedelta
 from typing import Protocol
 from xml.etree import ElementTree
 
@@ -58,6 +59,7 @@ def _int(value: object) -> int | None:
 
 
 HUB_ITEMS = 14
+RECENTLY_ADDED = "hub.music.recent.added"
 PAGE = 300  # big libraries are browsed a page at a time ("Load more…")
 LIST_LIMIT = 1000
 SERVER_TIMEOUT = 60  # a 60,000-album library can take a while to sort
@@ -74,10 +76,22 @@ def with_timeout(server, seconds: float):
     return view
 
 
+def anniversaries(today: date, years: tuple[int, ...]) -> list[date]:
+    """Today's date in each of those earlier years (29 February only in leap years)."""
+    days = []
+    for back in years:
+        try:
+            days.append(today.replace(year=today.year - back))
+        except ValueError:
+            continue
+    return days
+
+
 class PlexLibrary:
     """One music section of one Plex Media Server."""
 
-    def __init__(self, server: PlexServer, section_id: str = "") -> None:
+    def __init__(self, server: PlexServer, section_id: str = "", cfg: config.Config | None = None) -> None:
+        self.cfg = cfg or config.Config()
         server._timeout = max(getattr(server, "_timeout", 0) or 0, SERVER_TIMEOUT)
         self.server = server
         self.quick = with_timeout(server, QUICK_TIMEOUT)
@@ -161,6 +175,7 @@ class PlexLibrary:
         Only the first items of each hub come back: a hub can hold tens of thousands."""
         convert = {"album": self._album, "track": self._track, "artist": self._artist}
         hubs = []
+        after_added = None  # where "Released on this day" goes: last, if there's no Recently Added
         for hub in self.section.hubs(count=HUB_ITEMS, includeMyMixes=1):
             try:
                 items = list(hub._partialItems)[:HUB_ITEMS]  # never hub.items(): that loads them all
@@ -176,7 +191,47 @@ class PlexLibrary:
                 continue
             if converted:
                 hubs.append(Hub(title=hub.title, kind=kind, items=tuple(converted)))
+                if getattr(hub, "context", "") == RECENTLY_ADDED:
+                    after_added = len(hubs)
+        try:
+            released = self.released_on_this_day(date.today())
+        except Exception:  # an extra: the rest of home does without it
+            released = []
+        if released:
+            title = "Released around this day" if self.cfg.on_this_day_window > 0 else "Released on this day"
+            at = len(hubs) if after_added is None else after_added
+            hubs.insert(at, Hub(title=title, kind="album", items=tuple(released)))
         return hubs
+
+    def released_on_this_day(self, today: date) -> list[Album]:
+        """Albums whose anniversary is today, newest first. 1 January is left out: it's what an
+        album gets when only its year is known."""
+        days = anniversaries(today, self.cfg.on_this_day_years)
+        if not days:
+            return []
+        window = timedelta(days=max(0, self.cfg.on_this_day_window))
+        margin = window + timedelta(days=1)
+        # the server's date bounds are loose by a day, so ask for a little more and check here
+        ranges = [
+            {
+                "and": [
+                    {"originallyAvailableAt>>": str(d - margin)},
+                    {"originallyAvailableAt<<": str(d + margin)},
+                ]
+            }
+            for d in days
+        ]
+        found = self.section.search(
+            libtype="album", filters={"or": ranges}, sort="originallyAvailableAt:desc"
+        )
+        albums = []
+        for album in found:
+            released = album.originallyAvailableAt and album.originallyAvailableAt.date()
+            if not released or (released.month, released.day) == (1, 1):
+                continue
+            if any(abs(released - d) <= window for d in days):
+                albums.append(self._album(album))
+        return albums[:HUB_ITEMS]
 
     def album(self, album_id: str) -> Album:
         return self._album(self._obj(album_id))
