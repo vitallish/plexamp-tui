@@ -49,7 +49,7 @@ class Config:
     # song there: "queue", "lyrics" (with the queue on the right) or "" (nothing, and bigger art)
     player_width: int = 0
     player_side: str = "queue"
-    mpris: bool = True  # offer media keys and the desktop's media controls (Linux)
+    mpris: bool = True  # offer media keys and the desktop's media controls (Linux, macOS)
 
     @property
     def signed_in(self) -> bool:

@@ -12,7 +12,7 @@ from textual import work
 from textual.app import App
 from textual.notifications import SeverityLevel
 
-from tamp import art, config, mpris, plex, remote
+from tamp import art, config, macos, mpris, plex, remote
 from tamp.background import DaemonExecutor
 from tamp.demo import DemoLibrary
 from tamp.errors import describe, redact
@@ -37,7 +37,7 @@ WORD_TICK_S = 0.05  # how late a word may light up; nothing is redrawn until one
 
 
 class MediaKeys:
-    """tamp's transport for MPRIS: the same actions as the keyboard, so a failure is a message."""
+    """tamp's transport for MPRIS and the macOS media keys: the same actions as the keyboard, so a failure is a message."""
 
     def __init__(self, app: TampApp) -> None:
         self.app = app
@@ -76,7 +76,7 @@ class TampApp(Updates, App):
         self.library: Library | None = None
         self.player: Player | None = None
         self.local: LocalOutput | None = None
-        self.mpris: mpris.Mpris | None = None  # media keys and the desktop's media controls (Linux)
+        self.mpris: mpris.Mpris | macos.MacMedia | None = None  # media keys and the desktop's media controls
         self.server = None
         self.listener: remote.Listener | None = None  # commands from Plexamp / other tamps
         self.current_lyrics: Lyrics | None = None
@@ -282,9 +282,14 @@ class TampApp(Updates, App):
         self.listener.start()
 
     async def start_mpris(self) -> None:
-        if self.player is None or not self.cfg.mpris or not mpris.available():
+        if self.player is None or not self.cfg.mpris:
             return
-        service = mpris.Mpris(MediaKeys(self), config.ART_DIR)
+        if macos.available():
+            service = macos.MacMedia(MediaKeys(self), config.ART_DIR)
+        elif mpris.available():
+            service = mpris.Mpris(MediaKeys(self), config.ART_DIR)
+        else:
+            return
         with contextlib.suppress(Exception):  # no session bus (ssh, a container): do without
             await service.start()
             self.mpris = service
