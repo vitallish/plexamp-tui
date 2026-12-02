@@ -33,7 +33,7 @@ I spend my working day in a terminal and like to stay in flow there. I usually l
 - Home from your server's hubs: your mixes, recently played, recently added, stations and playlists.
 - Artists (popular tracks, albums, singles, similar artists), albums, playlists, stations and liked tracks.
 - Search as you type (`/`).
-- Radio from anything (`r`).
+- Radio from anything (`r`), and Sonic Adventures: a path of similar tracks from one song to another (in a track's menu, `m`).
 
 **Queue, like Plexamp's**
 - *Play next*, *Add to Up Next* and *Play last*; the queue shows Played, Now playing, Up next and the rest.
