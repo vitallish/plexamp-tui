@@ -10,6 +10,7 @@ dependencies = [
   "plexapi>=4.18",
   "qrcode>=8.2",
   "pillow>=11",
+  "pyobjc-framework-MediaPlayer>=10; sys_platform == 'darwin'",
 ]
 
 [project.urls]
