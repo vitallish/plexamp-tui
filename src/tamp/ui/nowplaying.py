@@ -564,7 +564,7 @@ class PlayerScreen(Screen):
     def art_size(self) -> int:
         """Rows of art that fit (each row is two pixels; width is twice the rows)."""
         # leave room below for title, artist, album, format, progress, status and where it plays
-        below = 12 if self.has_class("big-art") else 14
+        below = 13 if self.has_class("big-art") else 14
         room = self.size.height - below
         if self.under:
             room -= max(6, self.size.height // 4)
