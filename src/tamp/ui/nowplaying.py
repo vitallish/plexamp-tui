@@ -474,6 +474,7 @@ class PlayerScreen(Screen):
         Binding("enter", "play_picked", "play that song", show=False),
         Binding("less_than_sign", "divide(-1)", "divider left", show=False),
         Binding("greater_than_sign", "divide(1)", "divider right", show=False),
+        Binding("A", "big_art", "big art"),
     ]
 
     def compose(self) -> ComposeResult:
@@ -487,7 +488,7 @@ class PlayerScreen(Screen):
             yield PanelEdge("", id="fp-edge")
             yield SongPane("", id="fp-lyrics")
         hint = (
-            "  esc back · space pause · n p next / previous · ← → seek · + - volume · * like"
+            "  esc back · space pause · n p next / previous · ← → seek · + - volume · A big art · * like"
             " · ↑ ↓ enter pick · l queue · x swap · < > size"
         )
         yield Static(Text(hint, style=fmt.DIM), id="fp-hint")
@@ -555,10 +556,16 @@ class PlayerScreen(Screen):
         self.app.remember(player_side="" if self.under else "queue")
         self._arrange()
 
+    def action_big_art(self) -> None:
+        """Art at the size of the window, lyrics put away; again to bring them back."""
+        self.set_class(not self.has_class("big-art"), "big-art")
+        self.call_after_refresh(self.app.refresh_art)
+
     def art_size(self) -> int:
         """Rows of art that fit (each row is two pixels; width is twice the rows)."""
         # leave room below for title, artist, album, format, progress, status and where it plays
-        room = self.size.height - 14
+        below = 12 if self.has_class("big-art") else 14
+        room = self.size.height - below
         if self.under:
             room -= max(6, self.size.height // 4)
         return max(6, min(self.query_one("#fp-left").size.width // 2 - 1, room))

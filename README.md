@@ -28,7 +28,7 @@ I spend my working day in a terminal and like to stay in flow there. I usually l
 - Plays are reported to Plex, so history, play counts and "recently played" stay right everywhere.
 
 **Lyrics**
-- Synced lyrics beside the music, full size (`L`), or in a full-screen player with big art (`F`).
+- Synced lyrics beside the music, full size (`L`), or in a full-screen player with big art (`F`; `A` there gives the art the whole window).
 - Lyrics in the middle with the queue beside them, or the other way round: `x` swaps them, `l` picks what the side panel shows. Both work in the full-screen player too.
 - Click a song in the queue beside the lyrics to play it. In the full-screen player, `↑` `↓` and `enter` work too.
 - Drag the line beside the panel (or press `<` `>`) to make it bigger or smaller. tamp remembers it.
@@ -57,6 +57,7 @@ I spend my working day in a terminal and like to stay in flow there. I usually l
 - Vim keys, a searchable help screen (`?`), track info (`i`), a sleep timer (`z`) and liking (`f`).
 - Sign in with a link (`o` opens it, `c` copies it), a QR code, or a code at plex.tv/link. Plex Home users with PINs work.
 - `tamp status` for your tmux bar.
+- Real album art in kitty and Ghostty, also inside tmux; pixel art everywhere else.
 
 ## Screenshots
 
@@ -198,6 +199,7 @@ The colours you can set: `bg`, `panel`, `overlay`, `line`, `select`, `hover`, `f
 `~/.config/tamp/config.json` holds your sign-in and choices, and only you can read it. Besides the theme, four settings are worth knowing:
 - `"mpv_args": ["--audio-device=coreaudio/AppleUSBAudioEngine:…"]`: extra mpv options for local playback, such as which audio device to use (`mpv --audio-device=help` lists them).
 - `"loudness_leveling": false`: turn leveling off (or press `v`).
+- `"album_art"`: `"auto"` (real images where the terminal can), `"kitty"` or `"blocks"` (pixel art); `tamp --art …` for one run. In tmux, real images need `set -g allow-passthrough on` and truecolor.
 - `"check_updates": false`: never ask GitHub for a newer release (see [Updating](#updating)).
 - `"remote_control": false`: don't let other devices control this tamp (see [Remote control](#remote-control)).
 
@@ -222,7 +224,7 @@ On macOS, Option has to act as Alt in your terminal: `macos_option_as_alt yes` i
 ## Roadmap
 
 Ideas, roughly in order. Issues and PRs are very welcome.
-- **Real album art** where the terminal can show images (the Kitty graphics protocol, iTerm2, Sixel). The pixel-art look stays as an option, because it's charming.
+- **Real album art** in more terminals (iTerm2, Sixel).
 - **A Rust rewrite** (ratatui and mpv), now that the features have settled. This Python version is the proof of concept.
 - **More of Plexamp:** crossfade and sweet fades, DJ modes, a guest/party queue, an equalizer.
 - **Packaging:** Homebrew and the AUR.
@@ -236,6 +238,7 @@ Ideas, roughly in order. Issues and PRs are very welcome.
 | `mpv.py`, `output.py` | local playback through one mpv over JSON IPC, whose playlist holds the current and next track (gapless); remote players through `companion.py` (directly, or through plex.tv's relay off their network), with your server as the fallback |
 | `remote.py` | this tamp as a player: registered on plex.tv, listening on Plex's cloud for commands, each one checked before it reaches the Player |
 | `player.py`, `queue.py` | the queue as an immutable value, transport, play reporting, the status file for tmux |
+| `art.py`, `kitty.py` | album art: as coloured half blocks, or real images over the kitty graphics protocol |
 | `ui/` | the [Textual](https://textual.textualize.io) app: browser, menus, now playing, full-screen player, themes, help |
 | `update.py`, `install.py` | the daily check for a newer release, and installing one with uv |
 
