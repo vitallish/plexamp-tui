@@ -41,7 +41,7 @@ class Config:
     mpv_args: tuple[str, ...] = ()
     theme: str = "monokai-pro"  # a built-in, one of yours (~/.config/tamp/themes/*.toml), or "auto"
     check_updates: bool = True  # ask GitHub, at most daily, whether there's a newer release
-    mpris: bool = True  # offer media keys and the desktop's media controls (Linux)
+    mpris: bool = True  # offer media keys and the desktop's media controls (Linux, macOS)
     album_art: str = "auto"  # auto: real images where the terminal can; or "kitty", "blocks" (pixel art)
 
     @property

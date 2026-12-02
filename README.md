@@ -51,7 +51,7 @@ I spend my working day in a terminal and like to stay in flow there. I usually l
 - Vim keys, a searchable help screen (`?`), track info (`i`), a sleep timer (`z`) and liking (`f`).
 - Sign in with a link (`o` opens it, `c` copies it), a QR code, or a code at plex.tv/link. Plex Home users with PINs work.
 - `tamp status` for your tmux bar.
-- Media keys and the desktop's media controls on Linux (MPRIS), including `playerctl`.
+- Media keys and the desktop's media controls: MPRIS on Linux (including `playerctl`), and Control Center's now playing on macOS.
 - Real album art in kitty and Ghostty, also inside tmux; pixel art everywhere else.
 
 ## Screenshots
@@ -163,7 +163,7 @@ The colours you can set: `bg`, `panel`, `overlay`, `line`, `select`, `hover`, `f
 - `"loudness_leveling": false`: turn leveling off (or press `v`).
 - `"album_art"`: `"auto"` (real images where the terminal can), `"kitty"` or `"blocks"` (pixel art); `tamp --art …` for one run. In tmux, real images need `set -g allow-passthrough on` and truecolor.
 - `"check_updates": false`: never ask GitHub for a newer release (see [Updating](#updating)).
-- `"mpris": false`: stay off the desktop's media controls and media keys (Linux). A second tamp gets its own name there, `org.mpris.MediaPlayer2.tamp.instance<pid>`.
+- `"mpris": false`: stay off the desktop's media controls and media keys (Linux, macOS). A second tamp gets its own name there, `org.mpris.MediaPlayer2.tamp.instance<pid>`.
 
 ## Use it from tmux
 
@@ -221,6 +221,7 @@ Ideas, roughly in order. Issues and PRs are very welcome.
 | `player.py`, `queue.py` | the queue as an immutable value, transport, play reporting, the status file for tmux |
 | `mpris.py`, `dbus.py` | media keys and desktop media controls on Linux, over a small D-Bus client of tamp's own |
 | `art.py`, `kitty.py` | album art: as coloured half blocks, or real images over the kitty graphics protocol |
+| `macos.py`, `macos_helper.py` | media keys and Control Center on macOS: a helper process (pyobjc) that owns the Cocoa run loop, spoken to in JSON lines |
 | `ui/` | the [Textual](https://textual.textualize.io) app: browser, menus, now playing, full-screen player, themes, help |
 | `update.py`, `install.py` | the daily check for a newer release, and installing one with uv |
 
