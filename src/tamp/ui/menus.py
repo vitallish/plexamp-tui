@@ -102,7 +102,7 @@ HELP: list[tuple[str, list[tuple[str, str]]]] = [
     (
         "Views and devices",
         [
-            ("F", "full-screen player with big art and lyrics"),
+            ("F", "full-screen player with big art and lyrics (A there: art in the whole window)"),
             ("L", "lyrics, full size"),
             ("o", "play on: this computer, Plexamp, your phone…"),
             ("z · v", "sleep timer · loudness leveling"),

@@ -248,6 +248,7 @@ class PlayerScreen(Screen):
         Binding("plus,equals_sign", "app.volume(5)", "vol+", show=False),
         Binding("minus", "app.volume(-5)", "vol-", show=False),
         Binding("asterisk", "app.like_playing", "like", show=False),
+        Binding("A", "big_art", "big art"),
     ]
 
     def compose(self) -> ComposeResult:
@@ -258,7 +259,7 @@ class PlayerScreen(Screen):
                 yield ProgressLine("", id="fp-progress")
                 yield Static("", id="fp-status")
             yield Static("", id="fp-lyrics")
-        hint = "  esc back · space pause · n / p next / previous · ← → seek · + - volume · * like"
+        hint = "  esc back · space pause · n / p next / previous · ← → seek · + - volume · A big art · * like"
         yield Static(Text(hint, style=fmt.DIM), id="fp-hint")
 
     def on_mount(self) -> None:
@@ -267,11 +268,17 @@ class PlayerScreen(Screen):
     def on_resize(self) -> None:
         self.call_after_refresh(self.app.refresh_art)
 
+    def action_big_art(self) -> None:
+        """Art at the size of the window, lyrics put away; again to bring them back."""
+        self.set_class(not self.has_class("big-art"), "big-art")
+        self.call_after_refresh(self.app.refresh_art)
+
     def art_size(self) -> int:
         """Rows of art that fit (each row is two pixels; width is twice the rows)."""
         left = self.query_one("#fp-left")
         # leave room below for title, artist, album, format, progress, status and where it plays
-        return max(6, min(left.size.width // 2 - 1, self.size.height - 14))
+        below = 12 if self.has_class("big-art") else 14
+        return max(6, min(left.size.width // 2 - 1, self.size.height - below))
 
     def set_art(self, art: Text | None) -> None:
         self.query_one("#fp-art", Static).update(art or Text())

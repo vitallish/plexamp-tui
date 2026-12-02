@@ -27,6 +27,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--hide-names", action="store_true", help="keep account, server and device names off screen"
     )
+    parser.add_argument(
+        "--art",
+        choices=("auto", "kitty", "blocks"),
+        help="album art: real images or pixel art (default: album_art in config.json, or auto)",
+    )
     sub = parser.add_subparsers(dest="command")
     status = sub.add_parser("status", help="what's playing, one line (for tmux)")
     status.add_argument("--json", action="store_true", help="everything as JSON")
@@ -76,9 +81,11 @@ def main(argv: list[str] | None = None) -> int:
         print("signed out")
         return 0
 
+    from tamp import kitty
     from tamp.app import TampApp
 
-    app = TampApp(demo=args.demo, private=args.private, hide_names=args.hide_names)
+    images, _why = kitty.detect(args.art or config.load().album_art)
+    app = TampApp(demo=args.demo, private=args.private, hide_names=args.hide_names, images=images)
     app.run()
     return app.return_code or 0
 

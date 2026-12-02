@@ -211,6 +211,14 @@ ContextMenu {
     padding-right: 3;
 }
 
+PlayerScreen.big-art #fp-left {
+    max-width: 100%;
+}
+
+PlayerScreen.big-art #fp-lyrics {
+    display: none;
+}
+
 #fp-art {
     height: auto;
     margin-bottom: 1;

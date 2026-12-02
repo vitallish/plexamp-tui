@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import os
 from dataclasses import replace
 
 from rich.text import Text
@@ -12,7 +13,7 @@ from textual import work
 from textual.app import App
 from textual.notifications import SeverityLevel
 
-from tamp import art, config, mpris, plex
+from tamp import art, config, kitty, mpris, plex
 from tamp.background import DaemonExecutor
 from tamp.demo import DemoLibrary
 from tamp.errors import describe, redact
@@ -65,8 +66,13 @@ class TampApp(Updates, App):
     TITLE = "tamp"
     ENABLE_COMMAND_PALETTE = False
 
-    def __init__(self, demo: bool = False, private: bool = False, hide_names: bool = False) -> None:
+    def __init__(
+        self, demo: bool = False, private: bool = False, hide_names: bool = False, images: bool = False
+    ) -> None:
         super().__init__()
+        self.in_tmux = bool(os.environ.get("TMUX"))
+        self.kitty = kitty.KittyArt(self.write_raw, self.in_tmux) if images else None  # else pixel art
+        self._seen_by = ""  # who sees our tmux pane
         self.demo = demo
         self.private = private  # report nothing to Plex this session
         self.hide_names = hide_names  # account, server and device names stay off screen
@@ -191,6 +197,8 @@ class TampApp(Updates, App):
         for sig in (signal.SIGHUP, signal.SIGTERM):  # closed terminal / killed pane: clean up mpv
             with contextlib.suppress(NotImplementedError, RuntimeError):
                 loop.add_signal_handler(sig, self.exit)
+        if self.kitty is not None and self.in_tmux:
+            self.set_interval(1, self.watch_visibility)
         self.startup()
 
     # ── startup ──
@@ -387,7 +395,7 @@ class TampApp(Updates, App):
             self.current_lyrics = self._lyrics_cache[track.id]
         image = None
         with contextlib.suppress(Exception):
-            image = await asyncio.to_thread(lib.art, track.thumb, 600)
+            image = await asyncio.to_thread(lib.art, track.thumb, kitty.PIXELS if self.kitty else 600)
         if self._shown_track == track.id:
             self._art = image
             self.refresh_art()
@@ -396,16 +404,37 @@ class TampApp(Updates, App):
             await self.auto_theme(track, image)
         self._dirty = True
 
+    def write_raw(self, sequence: str) -> None:
+        """Past Textual, straight to the terminal (images)."""
+        driver = self._driver
+        if driver is not None and not self.is_headless:
+            with contextlib.suppress(Exception):  # shutting down
+                driver.write(sequence)
+                driver.flush()
+
+    @work(group="visibility", exclusive=True)
+    async def watch_visibility(self) -> None:
+        """Back in a visible tmux window, or on another terminal: send the images again."""
+        seen_by = await asyncio.to_thread(kitty.visible)
+        if seen_by and seen_by != self._seen_by and self.kitty is not None:
+            self.kitty.resend()
+        self._seen_by = seen_by
+
+    def draw_art(self, width: int, height: int) -> Text | None:
+        if not self._art:
+            return None
+        return (self.kitty.render if self.kitty else art.render)(self._art, width, height)
+
     def refresh_art(self) -> None:
         """Draw the playing track's art at the size each view has room for."""
         main = self._main()
         if main is not None:
             np = main.query_one(NowPlaying)
             rows = max(5, min((np.size.width - 4) // 2, np.size.height - 20))  # leave room for lyrics
-            np.set_art(art.render(self._art, rows * 2, rows) if self._art else None)
+            np.set_art(self.draw_art(rows * 2, rows))
         if isinstance(self.screen, PlayerScreen) and self.screen.query("#fp-left"):  # composed yet?
             rows = self.screen.art_size()
-            self.screen.set_art(art.render(self._art, rows * 2, rows) if self._art else None)
+            self.screen.set_art(self.draw_art(rows * 2, rows))
 
     def _tick(self) -> None:
         if self.player is None or not (self._dirty or not self.player.state.paused):
@@ -572,6 +601,8 @@ class TampApp(Updates, App):
         if self.mpris is not None:
             with contextlib.suppress(Exception):
                 await self.mpris.close()
+        if self.kitty is not None:
+            self.kitty.clear()
         if self.player:
             self.player.clear_status()
             if self.player.output:
