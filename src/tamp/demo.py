@@ -120,6 +120,7 @@ class DemoLibrary:
         return [
             Hub("Recently played", "track", tuple(self.recently_played()[:8])),
             Hub("Recently added", "album", tuple(self.recently_added())),
+            Hub("Released on this day", "album", tuple(self._albums[:2])),
             Hub("Stations", "station", tuple(self.stations())),
             Hub("Your playlists", "playlist", tuple(self.playlists())),
             Hub("Artists", "artist", tuple(self._artists)),

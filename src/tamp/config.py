@@ -40,6 +40,10 @@ class Config:
     # (`mpv --audio-device=help` lists devices); options only, and never the control socket
     mpv_args: tuple[str, ...] = ()
     theme: str = "monokai-pro"  # a built-in, one of yours (~/.config/tamp/themes/*.toml), or "auto"
+    # the home page's "Released on this day": which anniversaries, in years back ([] hides it), and
+    # how many days either side of today still count
+    on_this_day_years: tuple[int, ...] = (*range(1, 11), *range(15, 101, 5))
+    on_this_day_window: int = 0
     check_updates: bool = True  # ask GitHub, at most daily, whether there's a newer release
     mpris: bool = True  # offer media keys and the desktop's media controls (Linux, macOS)
     album_art: str = "auto"  # auto: real images where the terminal can; or "kitty", "blocks" (pixel art)
@@ -65,6 +69,9 @@ def _valid(data: dict) -> dict:
         value = data[name]
         if name == "mpv_args":
             fields[name] = mpv_args(value)
+        elif name == "on_this_day_years":
+            if isinstance(value, (list, tuple)):
+                fields[name] = tuple(y for y in value if type(y) is int and y > 0)
         elif type(value) is type(getattr(defaults, name)):  # exact: true isn't 1, 1 isn't true
             fields[name] = value
     return fields
