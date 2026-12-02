@@ -41,6 +41,7 @@ class Config:
     mpv_args: tuple[str, ...] = ()
     theme: str = "monokai-pro"  # a built-in, one of yours (~/.config/tamp/themes/*.toml), or "auto"
     check_updates: bool = True  # ask GitHub, at most daily, whether there's a newer release
+    mpris: bool = True  # offer media keys and the desktop's media controls (Linux)
 
     @property
     def signed_in(self) -> bool:
