@@ -215,7 +215,7 @@ PlayerScreen.big-art #fp-left {
     max-width: 100%;
 }
 
-PlayerScreen.big-art #fp-art, PlayerScreen.big-art #fp-info, PlayerScreen.big-art #fp-status {
+PlayerScreen.big-art #fp-art {
     text-align: center;
 }
 

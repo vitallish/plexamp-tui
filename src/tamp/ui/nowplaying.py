@@ -277,7 +277,7 @@ class PlayerScreen(Screen):
         """Rows of art that fit (each row is two pixels; width is twice the rows)."""
         left = self.query_one("#fp-left")
         # leave room below for title, artist, album, format, progress, status and where it plays
-        below = 12 if self.has_class("big-art") else 14
+        below = 13 if self.has_class("big-art") else 14
         return max(6, min(left.size.width // 2 - 1, self.size.height - below))
 
     def set_art(self, art: Text | None) -> None:
