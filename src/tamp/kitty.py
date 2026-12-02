@@ -7,10 +7,14 @@ clear it like any other text."""
 from __future__ import annotations
 
 import base64
+import fcntl
 import hashlib
 import io
 import os
+import struct
 import subprocess
+import sys
+import termios
 from collections import OrderedDict
 from collections.abc import Callable, Mapping
 
@@ -82,6 +86,24 @@ def visible(env: Mapping[str, str] = os.environ, tmux: Callable[..., str] = _tmu
     return tmux("display-message", "-p", "-t", env.get("TMUX_PANE", ""), fields)
 
 
+def cell_ratio() -> float:
+    """How many times taller than wide a cell is. Pixel sizes aren't always known (some ssh and
+    tmux setups): then the usual 2."""
+    try:
+        size = fcntl.ioctl(sys.__stdout__.fileno(), termios.TIOCGWINSZ, bytes(8))
+        rows, cols, width, height = struct.unpack("HHHH", size)
+        ratio = (height / rows) / (width / cols)
+    except (OSError, ValueError, AttributeError, ZeroDivisionError):
+        return 2.0
+    return ratio if 1.2 <= ratio <= 3.5 else 2.0
+
+
+def fit_square(width: int, height: int, ratio: float) -> tuple[int, int]:
+    """The (columns, rows) nearest to a square that fit, so a cover has no gap around it."""
+    rows = min(height, len(MARKS), max(1, round(min(width, len(MARKS)) / ratio)))
+    return min(width, len(MARKS), round(rows * ratio)), rows
+
+
 def _wrap(sequence: str, in_tmux: bool) -> str:
     if not in_tmux:
         return sequence
@@ -104,8 +126,8 @@ class KittyArt:
         self._salt = os.urandom(8)  # two tamps in one terminal mustn't share ids
 
     def render(self, data: bytes, width: int, height: int) -> Text:
-        """Like art.render: `width` x `height` cells."""
-        cols, rows = min(width, len(MARKS)), min(height, len(MARKS))
+        """At most `width` x `height` cells."""
+        cols, rows = fit_square(width, height, cell_ratio())
         digest = hashlib.sha1(self._salt + data + f"{cols}x{rows}".encode()).digest()
         image_id = int.from_bytes(digest[:3], "big") | 0x010101
         if image_id not in self._sent:

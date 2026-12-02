@@ -429,10 +429,13 @@ class TampApp(Updates, App):
             self.kitty.resend()
         self._seen_by = seen_by
 
-    def draw_art(self, width: int, height: int) -> Text | None:
+    def draw_art(self, rows: int, room: int) -> Text | None:
+        """The cover in `rows` rows (pixel art's are two pixels tall), at most `room` cells wide."""
         if not self._art:
             return None
-        return (self.kitty.render if self.kitty else art.render)(self._art, width, height)
+        return (
+            self.kitty.render(self._art, room, rows) if self.kitty else art.render(self._art, rows * 2, rows)
+        )
 
     def refresh_art(self) -> None:
         """Draw the playing track's art at the size each view has room for."""
@@ -440,11 +443,11 @@ class TampApp(Updates, App):
         if main is not None:
             np = main.query_one(NowPlaying)
             rows = np.art_size()
-            np.set_art(self.draw_art(rows * 2, rows))
+            np.set_art(self.draw_art(rows, max(10, np.size.width - 4)))
         full = self._full_player()
         if full is not None:
             rows = full.art_size()
-            full.set_art(self.draw_art(rows * 2, rows))
+            full.set_art(self.draw_art(rows, max(12, full.query_one("#fp-left").size.width - 2)))
 
     def _tick(self) -> None:
         if self.player is None or not (self._dirty or not self.player.state.paused):
