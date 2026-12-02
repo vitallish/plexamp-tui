@@ -25,7 +25,8 @@ def test_the_marks_are_kittys() -> None:
     assert hex(ord(MARKS[-1])) == "0x822"
 
 
-def test_an_image_is_sent_once_in_chunks_and_drawn_as_cells() -> None:
+def test_an_image_is_sent_once_in_chunks_and_drawn_as_cells(monkeypatch) -> None:
+    monkeypatch.setattr(kitty, "cell_ratio", lambda: 2.0)
     sent: list[str] = []
     art = KittyArt(sent.append, in_tmux=False)
     data = png()
@@ -44,6 +45,13 @@ def test_an_image_is_sent_once_in_chunks_and_drawn_as_cells() -> None:
     assert lines[3].startswith(PLACEHOLDER + MARKS[3] + MARKS[0])
     red, green, blue = text.style.color.triplet
     assert red << 16 | green << 8 | blue == image_id
+
+
+def test_a_cover_is_square_on_screen_whatever_the_cells() -> None:
+    assert kitty.fit_square(34, 17, 2.0) == (34, 17)
+    assert kitty.fit_square(34, 17, 2.43) == (34, 14)  # limited by width
+    assert kitty.fit_square(198, 35, 2.43) == (85, 35)  # limited by height
+    assert kitty.fit_square(500, 200, 2.0) == (120, 60)  # the marks run out
 
 
 def test_tmux_gets_it_wrapped() -> None:
