@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
 from typing import TYPE_CHECKING
 
@@ -44,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         ("stop", "stop"),
     ):
         sub.add_parser(name, help=f"{text} in the running tamp")
+    _control_parsers(sub)
     sub.add_parser("logout", help="forget your Plex sign-in")
     update = sub.add_parser("update", help="check for a newer release now, and install it")
     which = update.add_mutually_exclusive_group()
@@ -69,11 +71,14 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from tamp.mpv import short_socket
 
-            asyncio.run(send(short_socket(config.MPV_SOCKET), "script-message", "tamp", args.command))
+            socket = config.MPV_SOCKET.with_name("mpv-demo.sock") if args.demo else config.MPV_SOCKET
+            asyncio.run(send(short_socket(socket), "script-message", "tamp", args.command))
         except OSError:
             print("tamp isn't running", file=sys.stderr)
             return 1
         return 0
+    if args.command in CONTROL:
+        return _control(args)
     if args.command == "update":
         return _update(check_only=args.check, to=args.to)
     if args.command == "logout":
@@ -88,6 +93,92 @@ def main(argv: list[str] | None = None) -> int:
     app = TampApp(demo=args.demo, private=args.private, hide_names=args.hide_names, images=images)
     app.run()
     return app.return_code or 0
+
+
+CONTROL = (
+    "now",
+    "queue",
+    "messages",
+    "search",
+    "list",
+    "play",
+    "radio",
+    "adventure",
+    "seek",
+    "volume",
+    "press",
+)
+
+
+def _control_parsers(sub) -> None:
+    """Commands a running tamp answers (control.py)."""
+
+    def add(name: str, text: str) -> argparse.ArgumentParser:
+        parser = sub.add_parser(name, help=f"{text} (in the running tamp)")
+        parser.add_argument("--json", action="store_true", help="the answer as JSON")
+        return parser
+
+    add("now", "everything about what's playing")
+    add("queue", "the queue")
+    add("messages", "the last messages tamp showed on screen")
+    add("search", "search the library").add_argument("query")
+    add("list", "your mixes, stations or playlists").add_argument(
+        "kind", choices=("mix", "station", "playlist")
+    )
+    play = add("play", "play the best match for a title")
+    play.add_argument(
+        "-t",
+        "--type",
+        default="auto",
+        choices=("auto", "track", "album", "artist", "playlist", "mix", "station"),
+        help="what to look for",
+    )
+    play.add_argument("query")
+    add("radio", "similar tracks, from a title or what's playing").add_argument(
+        "query", nargs="?", default=""
+    )
+    adventure = add("adventure", "a Sonic Adventure from one track to another")
+    adventure.add_argument("start")
+    adventure.add_argument("end")
+    seek = add("seek", "seek: 90, 1:30, +10 or -10 (seconds)")
+    seek.add_argument("to")
+    volume = add("volume", "show or set the volume: 40, +5 or -5")
+    volume.add_argument("to", nargs="?", default="")
+    press = add("press", "press keys, such as: press F A escape")
+    press.add_argument("keys", nargs="+")
+
+
+def _control(args: argparse.Namespace) -> int:
+    from tamp import control
+
+    given = {
+        "search": lambda: [args.query],
+        "list": lambda: [args.kind],
+        "play": lambda: [args.type, args.query],
+        "radio": lambda: [args.query],
+        "adventure": lambda: [args.start, args.end],
+        "seek": lambda: [args.to],
+        "volume": lambda: [args.to],
+        "press": lambda: args.keys,
+    }
+    values = given[args.command]() if args.command in given else []
+    try:
+        reply = asyncio.run(control.request(args.command, values, args.demo))
+    except TimeoutError:
+        print("tamp didn't answer in time", file=sys.stderr)
+        return 1
+    except OSError:
+        print("tamp isn't running", file=sys.stderr)
+        return 1
+    if not reply.get("ok"):
+        print(reply.get("error", "failed"), file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(reply["data"], ensure_ascii=False))
+    else:
+        for line in control.lines(args.command, reply["data"]):
+            print(line)
+    return 0
 
 
 UPDATE_AVAILABLE = 10  # `tamp update --check`: a newer release is out

@@ -15,6 +15,7 @@ from textual.notifications import SeverityLevel
 
 from tamp import art, config, kitty, mpris, plex
 from tamp.background import DaemonExecutor
+from tamp.control import Control
 from tamp.demo import DemoLibrary
 from tamp.errors import describe, redact
 from tamp.library import Library, PlexLibrary
@@ -81,6 +82,7 @@ class TampApp(Updates, App):
         self.player: Player | None = None
         self.local: LocalOutput | None = None
         self.mpris: mpris.Mpris | None = None  # media keys and the desktop's media controls (Linux)
+        self.control = Control(self)  # shell commands: tamp play, tamp seek, …
         self.server = None
         self.current_lyrics: Lyrics | None = None
         self.loudness = self.cfg.loudness_leveling
@@ -107,6 +109,7 @@ class TampApp(Updates, App):
         """Every notification is plain text, whoever sends it (screens pass markup=True). Titles
         and errors are full of square brackets ("Song [Live]"), which markup would eat, fail on
         ("a[/i]") or run ("[@click=…]"); and no token ever reaches the screen."""
+        self.control.messages.append(redact(message))
         super().notify(redact(message), title=title, severity=severity, timeout=timeout, markup=False)
 
     # ── themes ──
@@ -236,6 +239,7 @@ class TampApp(Updates, App):
             self.check_for_update()  # in the background: a newer release gets one notice
         try:
             await self.player.use(self.local)
+            await self.start_control()
         except MpvError as e:
             if isinstance(e, AlreadyRunning):
                 self.player.persist = False  # the queue and status files are the other tamp's
@@ -255,6 +259,12 @@ class TampApp(Updates, App):
             await service.start()
             self.mpris = service
             service.update(self.player.state, self.player.queue)
+
+    async def start_control(self) -> None:
+        try:
+            await self.control.start()
+        except (OSError, MpvError) as e:  # tamp works without it, apart from the shell commands
+            self.notify(f"shell commands won't work: {describe(e)}", severity="warning")
 
     async def connect_plex(self) -> PlexLibrary:
         cfg = self.cfg
@@ -603,6 +613,7 @@ class TampApp(Updates, App):
                 await self.mpris.close()
         if self.kitty is not None:
             self.kitty.clear()
+        await self.control.close()
         if self.player:
             self.player.clear_status()
             if self.player.output:

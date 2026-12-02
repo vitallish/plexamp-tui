@@ -181,6 +181,24 @@ bind -n M-n run-shell -b 'tamp next >/dev/null 2>&1; true'
 
 On macOS, Option has to act as Alt in your terminal: `macos_option_as_alt yes` in kitty, *Use Option as Meta key* in iTerm2 or Terminal, `macos-option-as-alt = true` in Ghostty. Reload with `tmux source-file ~/.tmux.conf`.
 
+More commands for scripts and keys, which a running tamp answers (`--json` on any of them):
+
+```sh
+tamp now                           # track, position, queue, output
+tamp play "Kid A"                  # the best match; -t track|album|artist|playlist|mix|station
+tamp list mix                      # or station, playlist
+tamp search radiohead
+tamp radio                         # like what's playing, or: tamp radio "Song title"
+tamp adventure "Song A" "Song B"   # a Sonic Adventure between them
+tamp seek +10                      # or -10, 90, 1:30
+tamp volume 40                     # or +5, -5; nothing to show it
+tamp queue
+tamp messages                      # what tamp last said on screen
+tamp press F                       # press keys in it
+```
+
+Add `--demo` first (`tamp --demo now`) to talk to a running demo.
+
 `tamp toggle`, `next`, `prev` and `stop` control the running tamp from anywhere, including when it's driving your phone.
 
 ## Roadmap
@@ -199,6 +217,7 @@ Ideas, roughly in order. Issues and PRs are very welcome.
 | `plex.py` | plex.tv sign-in (two PINs: browser link and plex.tv/link code), Home users, servers, player discovery |
 | `library.py` | browsing, hubs, search, radio, lyrics, art, ratings and play reports, via [python-plexapi](https://github.com/pushingkarmaorg/python-plexapi) |
 | `mpv.py`, `output.py` | local playback through one mpv over JSON IPC, whose playlist holds the current and next track (gapless); remote players through `companion.py`, with your server as the fallback |
+| `control.py` | the socket (yours only) through which shell commands drive a running tamp |
 | `player.py`, `queue.py` | the queue as an immutable value, transport, play reporting, the status file for tmux |
 | `mpris.py`, `dbus.py` | media keys and desktop media controls on Linux, over a small D-Bus client of tamp's own |
 | `art.py`, `kitty.py` | album art: as coloured half blocks, or real images over the kitty graphics protocol |
