@@ -14,6 +14,7 @@ _root = tempfile.mkdtemp(prefix="tamp-tests-")
 atexit.register(shutil.rmtree, _root, ignore_errors=True)
 for var in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
     os.environ[var] = os.path.join(_root, var.lower())
+os.environ.pop("DBUS_SESSION_BUS_ADDRESS", None)  # no test joins your desktop's media controls
 
 
 @pytest.fixture(autouse=True)
