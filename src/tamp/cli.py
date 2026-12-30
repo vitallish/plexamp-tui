@@ -14,12 +14,25 @@ if TYPE_CHECKING:
     from tamp.update import Release
 
 
+class _Version(argparse.Action):
+    """--version, worked out only when asked for: a git install also names its revision."""
+
+    def __init__(self, option_strings, dest=argparse.SUPPRESS, **kwargs) -> None:
+        super().__init__(option_strings, dest, nargs=0, default=argparse.SUPPRESS, **kwargs)
+
+    def __call__(self, parser, namespace, values, option_string=None) -> None:
+        from tamp import install
+
+        print(install.version_line())
+        parser.exit()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="tamp",
         description="A Plex music player for the terminal: play here, or control and follow Plexamp elsewhere.",
     )
-    parser.add_argument("--version", action="version", version=f"tamp {__version__}")
+    parser.add_argument("--version", action=_Version, help="show the version and exit")
     parser.add_argument("--demo", action="store_true", help="an offline demo library (no Plex needed)")
     parser.add_argument(
         "--private",

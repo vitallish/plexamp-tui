@@ -128,6 +128,8 @@ uv tool install --upgrade https://github.com/samayc16/plexamp-tui/releases/downl
 
 The same command installs fresh, keeps that release if it's already there, and replaces any other version, older or newer, whether it came from git or another wheel. The wheel needs no git; the tag works too, with git: `uv tool install --upgrade git+https://github.com/samayc16/plexamp-tui@v0.3.1`. Only numbered releases are offered, never `edge`.
 
+`tamp --version` says which one you have. Installed from git (a tag, a branch or a fork), it also names the revision and its commit: `tamp 0.3.1 (v0.3.1, 97080c4)`.
+
 **What the check sends:** one anonymous GET to `https://api.github.com/repos/samayc16/plexamp-tui/releases/latest`, at most once a day, with `plexamp-tui/<version>` as the User-Agent and nothing else: no token, no cookie, nothing about you or your library (GitHub sees your IP address, as with any request). If the API won't answer (it allows 60 requests an hour per address, which an office shares), tamp looks at where `https://github.com/samayc16/plexamp-tui/releases/latest` leads instead. It runs in the background, so startup never waits, and never in `--demo`, `tamp status` or the other small commands. Turn it off with `"check_updates": false` in config.json or `TAMP_NO_UPDATE_CHECK=1`; `tamp update` still checks when you run it.
 
 A dev install (editable, such as `uv tool install --editable .`, or run from a checkout) is never prompted or updated: update it with git.
