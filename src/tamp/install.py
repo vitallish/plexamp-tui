@@ -55,6 +55,23 @@ def kind_of(prefix: Path, direct_url: dict, module: Path) -> str:
     return PIP
 
 
+def built_from(direct_url: dict) -> str:
+    """Which git revision a git install was built from, as "<what was asked for>, <commit>", or
+    just the commit; "" for a release wheel or anything else that keeps no such record."""
+    vcs = direct_url.get("vcs_info")
+    commit = vcs.get("commit_id") if isinstance(vcs, dict) else None
+    if not isinstance(commit, str) or not commit:
+        return ""
+    asked = vcs.get("requested_revision")
+    return f"{asked}, {commit[:7]}" if isinstance(asked, str) and asked else commit[:7]
+
+
+def version_line() -> str:
+    """What `tamp --version` says: the version, and for a git install where it came from."""
+    source = built_from(_direct_url())
+    return f"tamp {tamp.__version__} ({source})" if source else f"tamp {tamp.__version__}"
+
+
 def _direct_url() -> dict:
     try:
         text = metadata.distribution(DISTRIBUTION).read_text("direct_url.json")

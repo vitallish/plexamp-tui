@@ -265,6 +265,40 @@ def test_an_editable_install_is_a_dev_install_even_as_a_uv_tool(tmp_path) -> Non
     assert install.kind_of(tmp_path, {}, source) == install.DEV  # run from a checkout
 
 
+def test_a_git_install_names_its_revision() -> None:
+    commit = "48efb400c1cfc95193b0f2605e1ab3afa57b241c"
+    tagged = {
+        "url": "file:///src/tamp",
+        "vcs_info": {"vcs": "git", "commit_id": commit, "requested_revision": "v0.3.1"},
+    }
+    assert install.built_from(tagged) == "v0.3.1, 48efb40"
+    assert install.built_from({"vcs_info": {"vcs": "git", "commit_id": commit}}) == "48efb40"
+
+
+@pytest.mark.parametrize(
+    "direct_url",
+    [{}, {"url": "https://example.com/tamp.whl", "archive_info": {}}, {"vcs_info": "?"}, {"vcs_info": {}}],
+)
+def test_other_installs_name_no_revision(direct_url) -> None:
+    assert install.built_from(direct_url) == ""
+
+
+def test_version_names_the_revision_of_a_git_install(monkeypatch, capsys) -> None:
+    from tamp import __version__
+    from tamp.cli import main
+
+    monkeypatch.setattr(
+        install, "_direct_url", lambda: {"vcs_info": {"commit_id": "abcdef0123", "requested_revision": "v9"}}
+    )
+    with pytest.raises(SystemExit) as done:
+        main(["--version"])
+    assert done.value.code == 0 and capsys.readouterr().out == f"tamp {__version__} (v9, abcdef0)\n"
+    monkeypatch.setattr(install, "_direct_url", dict)
+    with pytest.raises(SystemExit):
+        main(["--version"])
+    assert capsys.readouterr().out == f"tamp {__version__}\n"
+
+
 CHECKOUT = Path(__file__).resolve().parents[1]
 
 
