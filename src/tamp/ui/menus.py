@@ -102,7 +102,7 @@ HELP: list[tuple[str, list[tuple[str, str]]]] = [
     (
         "Views and devices",
         [
-            ("F", "full-screen player with big art, lyrics and the queue"),
+            ("F", "full-screen player with big art, lyrics and the queue (A there: art in the whole window)"),
             ("L", "lyrics, full size"),
             ("x", "swap: lyrics in the middle and queue on the side, or the other way round"),
             ("l", "side panel: lyrics or the queue (on the queue page: always lyrics)"),

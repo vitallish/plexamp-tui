@@ -226,6 +226,14 @@ ContextMenu {
     height: 1fr;
 }
 
+PlayerScreen.big-art #fp-art {
+    text-align: center;
+}
+
+PlayerScreen.big-art #fp-edge, PlayerScreen.big-art #fp-lyrics {
+    display: none;
+}
+
 #fp-art {
     height: auto;
     margin-bottom: 1;

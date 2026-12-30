@@ -50,6 +50,7 @@ class Config:
     player_width: int = 0
     player_side: str = "queue"
     mpris: bool = True  # offer media keys and the desktop's media controls (Linux)
+    album_art: str = "auto"  # auto: real images where the terminal can; or "kitty", "blocks" (pixel art)
 
     @property
     def signed_in(self) -> bool:

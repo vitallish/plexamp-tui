@@ -474,6 +474,7 @@ class PlayerScreen(Screen):
         Binding("enter", "play_picked", "play that song", show=False),
         Binding("less_than_sign", "divide(-1)", "divider left", show=False),
         Binding("greater_than_sign", "divide(1)", "divider right", show=False),
+        Binding("A", "big_art", "big art"),
     ]
 
     def compose(self) -> ComposeResult:
@@ -487,7 +488,7 @@ class PlayerScreen(Screen):
             yield PanelEdge("", id="fp-edge")
             yield SongPane("", id="fp-lyrics")
         hint = (
-            "  esc back · space pause · n p next / previous · ← → seek · + - volume · * like"
+            "  esc back · space pause · n p next / previous · ← → seek · + - volume · A big art · * like"
             " · ↑ ↓ enter pick · l queue · x swap · < > size"
         )
         yield Static(Text(hint, style=fmt.DIM), id="fp-hint")
@@ -512,8 +513,9 @@ class PlayerScreen(Screen):
         if width is None:
             width = self.app.cfg.player_width or min(PLAYER_WIDTH, room // 2)
         width = max(min(PLAYER_MIN, room // 2), min(width, room - PLAYER_MIN))
-        self.query_one("#fp-left").styles.width = width
-        self.query_one("#fp-below").display = bool(self.under)
+        big = self.has_class("big-art")  # A: the song's half gets the whole window, nothing under it
+        self.query_one("#fp-left").styles.width = "1fr" if big else width
+        self.query_one("#fp-below").display = bool(self.under) and not big
         self.call_after_refresh(self._redraw)  # the art and the lists need the laid-out size
         return width
 
@@ -555,11 +557,17 @@ class PlayerScreen(Screen):
         self.app.remember(player_side="" if self.under else "queue")
         self._arrange()
 
+    def action_big_art(self) -> None:
+        """Art at the size of the window, lyrics put away; again to bring them back."""
+        self.set_class(not self.has_class("big-art"), "big-art")
+        self._arrange()
+
     def art_size(self) -> int:
         """Rows of art that fit (each row is two pixels; width is twice the rows)."""
         # leave room below for title, artist, album, format, progress, status and where it plays
-        room = self.size.height - 14
-        if self.under:
+        below = 13 if self.has_class("big-art") else 14
+        room = self.size.height - below
+        if self.under and not self.has_class("big-art"):
             room -= max(6, self.size.height // 4)
         return max(6, min(self.query_one("#fp-left").size.width // 2 - 1, room))
 
