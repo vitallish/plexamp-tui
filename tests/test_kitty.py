@@ -106,10 +106,13 @@ async def test_big_art_takes_the_whole_window() -> None:
         await app.push_screen(PlayerScreen())
         await pilot.pause()
         screen = app.screen
-        before = screen.art_size()
+        before, width = screen.art_size(), screen.query_one("#fp-left").outer_size.width
         await pilot.press("A")
-        await pilot.pause()
+        await pilot.pause(0.1)
         assert screen.art_size() > before and not screen.query_one("#fp-lyrics").display
+        assert not screen.query_one("#fp-below").display and not screen.query_one("#fp-edge").display
+        assert screen.query_one("#fp-left").outer_size.width > 150  # not the half it had
         await pilot.press("A")
-        await pilot.pause()
+        await pilot.pause(0.1)
         assert screen.art_size() == before and screen.query_one("#fp-lyrics").display
+        assert screen.query_one("#fp-left").outer_size.width == width

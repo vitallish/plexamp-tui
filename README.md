@@ -196,7 +196,7 @@ The colours you can set: `bg`, `panel`, `overlay`, `line`, `select`, `hover`, `f
 
 ## Configuration
 
-`~/.config/tamp/config.json` holds your sign-in and choices, and only you can read it. Besides the theme, four settings are worth knowing:
+`~/.config/tamp/config.json` holds your sign-in and choices, and only you can read it. Besides the theme, five settings are worth knowing:
 - `"mpv_args": ["--audio-device=coreaudio/AppleUSBAudioEngine:…"]`: extra mpv options for local playback, such as which audio device to use (`mpv --audio-device=help` lists them).
 - `"loudness_leveling": false`: turn leveling off (or press `v`).
 - `"album_art"`: `"auto"` (real images where the terminal can), `"kitty"` or `"blocks"` (pixel art); `tamp --art …` for one run. In tmux, real images need `set -g allow-passthrough on` and truecolor.

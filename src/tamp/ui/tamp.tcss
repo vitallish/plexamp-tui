@@ -226,15 +226,11 @@ ContextMenu {
     height: 1fr;
 }
 
-PlayerScreen.big-art #fp-left {
-    max-width: 100%;
-}
-
 PlayerScreen.big-art #fp-art {
     text-align: center;
 }
 
-PlayerScreen.big-art #fp-lyrics {
+PlayerScreen.big-art #fp-edge, PlayerScreen.big-art #fp-lyrics {
     display: none;
 }
 
